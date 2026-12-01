@@ -39,7 +39,7 @@ class YamlWriterMixin(DReprWriterMixin):
 
 class YamlReaderMixin(DReprReaderMixin):
     DREPR_FLAVOR_NAME = "yaml"
-    LOADER = yaml.Loader  # TODO SafeLoader
+    LOADER = yaml.SafeLoader
     """
     A "mixin" class for creating a *yaml* representation writer.
     Inheriting from this class in addition to a DRepr class for
