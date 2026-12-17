@@ -46,6 +46,15 @@ To perform the fit, simply run:
 
     kafe2go path/to/fit.yml
 
+If the *YAML* file contains custom Python code (for example a ``def ...:`` model function),
+executing it is disabled by default and requires the ``--run-code`` flag:
+
+.. code-block:: bash
+
+    kafe2go --run-code path/to/fit.yml
+
+Only pass ``--run-code`` for trusted *YAML* files.
+
 Using Python
 ------------
 When using *kafe2* via a *Python* script it is possible to precisely control how fits are performed

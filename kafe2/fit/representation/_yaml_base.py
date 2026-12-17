@@ -51,12 +51,12 @@ class YamlReaderMixin(DReprReaderMixin):
     """
 
     @classmethod
-    def _make_object(cls, yaml_doc, default_type="xy", **modify_kwargs):
+    def _make_object(cls, yaml_doc, default_type="xy", run_code=True, **modify_kwargs):
         # strings may be used as shortcuts for frequently used functionality
         if isinstance(yaml_doc, str):
             yaml_doc = cls._process_string(yaml_doc, default_type)
         _overriden_yaml_doc = cls._check_required_keywords_and_override_subspaces(yaml_doc, default_type, modify_kwargs)
-        _object, _leftover_yaml_doc = cls._convert_yaml_doc_to_object(_overriden_yaml_doc.copy())
+        _object, _leftover_yaml_doc = cls._convert_yaml_doc_to_object(_overriden_yaml_doc.copy(), run_code=run_code)
         for _keyword in cls._get_ignored_if_none_keywords():
             if _keyword in _leftover_yaml_doc and _leftover_yaml_doc[_keyword] is None:
                 _leftover_yaml_doc.pop(_keyword, None)
@@ -124,7 +124,7 @@ class YamlReaderMixin(DReprReaderMixin):
         return []
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, **kwargs):
         return None, None  # format: return <kafe2 object>, <leftover yaml doc>
 
     # TODO integrate into _modify_yaml_doc
@@ -132,7 +132,7 @@ class YamlReaderMixin(DReprReaderMixin):
     def _get_subspace_override_dict(cls, kafe_object_class):
         return dict()
 
-    def read(self):
+    def read(self, run_code=True):
         with self._ihandle as _h:
             self._yaml_doc = yaml.load(_h, self.LOADER)
-        return self._make_object(self._yaml_doc)
+        return self._make_object(self._yaml_doc, run_code=run_code)

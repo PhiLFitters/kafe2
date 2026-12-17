@@ -76,6 +76,11 @@ def kafe2go():
         action="store_true",
         help="Don't print fit report(s) to the terminal after fitting.",
     )
+    _parser.add_argument(
+        "--run-code",
+        action="store_true",
+        help="Allow executing Python code from input files (e.g. custom model, cost, or bin evaluation functions).",
+    )
 
     if len(sys.argv) == 1:  # print help message if no input given
         _parser.print_help()
@@ -96,11 +101,12 @@ def kafe2go():
     _save_plot = _args.saveplot
     _show_plot = not _args.noplot
     _grid = _args.grid[0]
+    _run_code = _args.run_code
 
     _fits = []
 
     for _fname in _filenames:
-        _fit = FitBase.from_file(_fname, file_format=_input_format)
+        _fit = FitBase.from_file(_fname, file_format=_input_format, run_code=_run_code)
         _fit.do_fit()
         if _report:
             _fit.report(asymmetric_parameter_errors=_asymmetric)

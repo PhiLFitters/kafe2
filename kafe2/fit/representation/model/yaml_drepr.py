@@ -1,7 +1,5 @@
 # flake8: noqa F401 (imported but unused)
-import io
 import textwrap
-import tokenize
 
 import numpy as np
 
@@ -36,15 +34,13 @@ KNOWN_PARAMETRIC_MODELS = (
 )
 
 
-def _parse_function(input_string):
+def _parse_function(input_string, run_code=True):
     """converts a string of python code into a python function object"""
-    _tokens = tokenize.generate_tokens(io.StringIO(input_string).readline)
-    for _toknum, _tokval, _spos, _epos, _line_string in _tokens:
-        if _tokval in ModelFunctionYamlReader.FORBIDDEN_TOKENS:
-            raise ValueError("Encountered forbidden token '%s' in user-entered code on line '%s'." % (_tokval, _line_string))
-
-    if "__" in input_string:
-        raise ValueError("Model function input must not contain '__'!")
+    if not run_code:
+        raise RuntimeError(
+            "Executing Python code from YAML files is disabled by default. "
+            "Pass '--run-code' to kafe2go (or 'run_code=True') to allow executing code."
+        )
 
     _imports = ""
     _imports += "import numpy as np\n"  # import numpy
@@ -61,14 +57,10 @@ def _parse_function(input_string):
     _exec_string = _imports + "__locals_pointer[0] = __locals().copy()\n" + input_string
     # save locals after function definition
     _exec_string = _exec_string + "\n__locals_pointer[1] = __locals().copy()"
-    _restricted_builtins = __builtins__.copy()
-    for _forbidden_token in ModelFunctionYamlReader.FORBIDDEN_TOKENS:
-        _restricted_builtins.pop(_forbidden_token, None)
-    _restricted_builtins["__import__"] = __import__
     exec(
         _exec_string,
         {
-            "__builtins__": _restricted_builtins,
+            "__builtins__": __builtins__,
             "__locals": locals,
             "__locals_pointer": __locals_pointer,
         },
@@ -116,25 +108,6 @@ class ModelFunctionYamlWriter(YamlWriterMixin, ModelFunctionDReprBase):
 
 
 class ModelFunctionYamlReader(YamlReaderMixin, ModelFunctionDReprBase):
-    FORBIDDEN_TOKENS = [
-        "compile",
-        "eval",
-        "exec",
-        "execfile",
-        "file",
-        "global",
-        "globals",
-        "import",
-        "__import__",
-        "input",
-        " locals",
-        "nonlocal",
-        "open",
-        "reload",
-        "self",
-        "super",
-    ]
-
     def __init__(self, input_io_handle):
         super(ModelFunctionYamlReader, self).__init__(input_io_handle=input_io_handle, model_function=None)
 
@@ -164,7 +137,7 @@ class ModelFunctionYamlReader(YamlReaderMixin, ModelFunctionDReprBase):
         return dict(type=default_type, python_code=string_representation)
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, run_code=True):
         """Converts the given yaml dictionary to a :py:obj:``ModelFunctionBase`` or derived object.
 
         :param yaml_doc: the yaml doc to convert
@@ -179,7 +152,7 @@ class ModelFunctionYamlReader(YamlReaderMixin, ModelFunctionDReprBase):
         try:
             _model_function_object = _class(_raw_string)
         except ValueError:
-            _parsed_function = _parse_function(_raw_string)
+            _parsed_function = _parse_function(_raw_string, run_code=run_code)
             _model_function_object = _class(_parsed_function)
             _model_function_object._source_code = _raw_string
 
@@ -324,7 +297,7 @@ class ParametricModelYamlReader(YamlReaderMixin, ParametricModelDReprBase):
         return yaml_doc
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, run_code=True):
         # -- determine model function class from type
         _parametric_model_type = yaml_doc.pop("type")
         _class = cls._OBJECT_TYPE_NAME_TO_CLASS.get(_parametric_model_type, None)
@@ -351,7 +324,7 @@ class ParametricModelYamlReader(YamlReaderMixin, ParametricModelDReprBase):
             if "bin_evaluation" in yaml_doc:
                 _bin_evaluation = yaml_doc.pop("bin_evaluation")
                 if "def" in _bin_evaluation:
-                    _constructor_kwargs["bin_evaluation"] = _parse_function(_bin_evaluation)
+                    _constructor_kwargs["bin_evaluation"] = _parse_function(_bin_evaluation, run_code=run_code)
                     _hist_model_bin_evaluation_source = _bin_evaluation
                 else:
                     _constructor_kwargs["bin_evaluation"] = _bin_evaluation
@@ -371,17 +344,17 @@ class ParametricModelYamlReader(YamlReaderMixin, ParametricModelDReprBase):
         if _class is HistParametricModel:
             _model_func_entry = yaml_doc.pop("model_density_function", None)
             if _model_func_entry:
-                _model_func = ModelFunctionYamlReader._make_object(_model_func_entry, default_type=_parametric_model_type)
+                _model_func = ModelFunctionYamlReader._make_object(_model_func_entry, default_type=_parametric_model_type, run_code=run_code)
                 _constructor_kwargs["model_density_func"] = _model_func
         elif _class is UnbinnedParametricModel:
             _model_func_entry = yaml_doc.pop("model_function", None)
             if _model_func_entry:
-                _model_func = ModelFunctionYamlReader._make_object(_model_func_entry, default_type=_parametric_model_type)
+                _model_func = ModelFunctionYamlReader._make_object(_model_func_entry, default_type=_parametric_model_type, run_code=run_code)
                 _constructor_kwargs["model_density_function"] = _model_func
         elif _class in (IndexedParametricModel, XYParametricModel):
             _model_func_entry = yaml_doc.pop("model_function", None)
             if _model_func_entry:
-                _model_func = ModelFunctionYamlReader._make_object(_model_func_entry, default_type=_parametric_model_type)
+                _model_func = ModelFunctionYamlReader._make_object(_model_func_entry, default_type=_parametric_model_type, run_code=run_code)
                 _constructor_kwargs["model_func"] = _model_func
         else:
             raise TypeError("Unknown model type: %s" % _parametric_model_type)

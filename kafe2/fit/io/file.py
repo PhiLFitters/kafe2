@@ -33,13 +33,13 @@ class FileIOMixin(object):
         return file_format or _ext  # choose 'format' if specified, otherwise use filename extension
 
     @classmethod
-    def from_file(cls, filename, file_format=None):
+    def from_file(cls, filename, file_format=None, run_code=True):
         """Read kafe2 object from file"""
         from ..representation import get_reader
 
         _format = cls._get_file_format(filename=filename, file_format=file_format)
         _reader_class = get_reader(cls._get_object_type_name(), _format)
-        _object = _reader_class(InputFileHandle(filename=filename)).read()
+        _object = _reader_class(InputFileHandle(filename=filename)).read(run_code=run_code)
 
         # check if the container is the right type (do not check if calling from DataContainerBase)
         if not _object.__class__ == cls and not cls == cls._get_base_class():

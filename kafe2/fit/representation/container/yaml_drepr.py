@@ -79,7 +79,7 @@ class DataContainerYamlReader(YamlReaderMixin, DataContainerDReprBase):
         raise TypeError("Unknown container type")
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, **kwargs):
         # -- determine container class from type
         _container_type = yaml_doc.pop("type")
         _class = cls._OBJECT_TYPE_NAME_TO_CLASS.get(_container_type)

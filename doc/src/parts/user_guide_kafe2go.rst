@@ -34,6 +34,19 @@ For more information about the command line arguments run:
 
     kafe2go --help
 
+If the *YAML* file defines custom Python code (such as a ``def ...:`` model function, custom
+cost function, or custom bin evaluation function), you must explicitly opt in to executing that
+code with ``--run-code``:
+
+.. code-block:: bash
+
+    kafe2go --run-code path/to/fit.yml
+
+.. warning::
+
+    Only pass ``--run-code`` for *YAML* files from trusted sources. It executes the embedded
+    Python code directly without sandboxing.
+
 Additionally, *YAML* files can also be created from fit objects inside a *Python* program by using
 the :py:meth:`~.FitBase.to_file` method and loaded from a *YAML* file with
 :py:meth:`~.FitBase.from_file`.
@@ -187,6 +200,13 @@ string:
           return A0 * np.exp(x/x0)
 
 Note the block style indicate ``|`` which indicates a multiline string and keeps line breaks.
+
+.. note::
+
+    Running *kafe2go* with a Python ``def`` model function requires passing the ``--run-code``
+    command line flag, as executing Python code from *YAML* files is disabled by default. Only
+    use ``--run-code`` with trusted files. Simple expression strings (e.g.
+    ``'x a b -> a * x + b'``) do not require ``--run-code``.
 
 Additionally the output names for the model and its parameters can be changed.
 Then the ``model_function`` block gains its own keywords and the Python code is moved to the

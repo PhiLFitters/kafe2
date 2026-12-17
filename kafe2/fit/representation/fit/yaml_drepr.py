@@ -185,7 +185,7 @@ class FitYamlReader(YamlReaderMixin, FitDReprBase):
         return _override_dict
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, run_code=True):
         # -- determine fit class from type
         _fit_type = yaml_doc.pop("type")
         _class = cls._OBJECT_TYPE_NAME_TO_CLASS.get(_fit_type, None)
@@ -194,7 +194,9 @@ class FitYamlReader(YamlReaderMixin, FitDReprBase):
             _data = DataContainerYamlReader._make_object(yaml_doc.pop("dataset"), default_type=_fit_type)
         _parametric_model_entry = yaml_doc.pop("parametric_model", None)
         if _parametric_model_entry:
-            _read_parametric_model = ParametricModelYamlReader._make_object(_parametric_model_entry, default_type=_fit_type, dataset=_data)
+            _read_parametric_model = ParametricModelYamlReader._make_object(
+                _parametric_model_entry, default_type=_fit_type, dataset=_data, run_code=run_code
+            )
             _read_model_function = _read_parametric_model._model_function_object
         else:
             _read_parametric_model = None
@@ -209,7 +211,7 @@ class FitYamlReader(YamlReaderMixin, FitDReprBase):
             else:
                 _lookup_dict = STRING_TO_COST_FUNCTION
             if _cost_function not in _lookup_dict:
-                _cost_function = _parse_function(_cost_function)
+                _cost_function = _parse_function(_cost_function, run_code=run_code)
 
         _minimizer = yaml_doc.pop("minimizer", None)
         _minimizer_kwargs = yaml_doc.pop("minimizer_kwargs", None)

@@ -367,3 +367,29 @@ class TestModelFunctionBaseYamlRepresenter(unittest.TestCase):
         self.assertTrue(_read_arg_formatters[1].latex_name == _given_arg_formatters[1].latex_name)
         self.assertTrue(_read_formatter.expression_format_string == _given_formatter.expression_format_string)
         self.assertTrue(_read_formatter.latex_expression_format_string == _given_formatter.latex_expression_format_string)
+
+
+
+class TestModelFunctionRunCode(unittest.TestCase):
+    PYTHON_CODE_YAML = """
+type: xy
+python_code: |
+  def linear_model(x, a=1.0, b=0.0):
+      return a * x + b
+"""
+
+    def test_run_code_disabled_raises_error(self):
+        _reader = ModelFunctionYamlReader(IOStreamHandle(StringIO(self.PYTHON_CODE_YAML)))
+        with self.assertRaises(RuntimeError):
+            _reader.read(run_code=False)
+
+    def test_run_code_enabled_executes_code(self):
+        _reader = ModelFunctionYamlReader(IOStreamHandle(StringIO(self.PYTHON_CODE_YAML)))
+        _model_function = _reader.read(run_code=True)
+        self.assertTrue(isinstance(_model_function, ModelFunctionBase))
+        self.assertEqual(_model_function.func(2.0, 3.0, 1.0), 7.0)
+
+    def test_expression_string_does_not_require_run_code(self):
+        _reader = ModelFunctionYamlReader(IOStreamHandle(StringIO(TEST_MODEL_FUNCTION_HIST)))
+        _model_function = _reader.read(run_code=False)
+        self.assertTrue(isinstance(_model_function, HistModelFunction))

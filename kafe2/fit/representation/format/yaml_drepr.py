@@ -78,7 +78,7 @@ class ModelFunctionFormatterYamlReader(YamlReaderMixin, ModelFunctionFormatterDR
         return ["name", "signature"]
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, **kwargs):
         # -- determine model function formatter class (only indexed and base)
         _type = yaml_doc.pop("type")
         _class = cls._OBJECT_TYPE_NAME_TO_CLASS.get(_type)
@@ -139,7 +139,7 @@ class ParameterFormatterYamlReader(YamlReaderMixin, ParameterFormatterDReprBase)
         return ["id"]
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, **kwargs):
         # value and error are not part of the representation
         # because they belong to the parametric model
         _id = yaml_doc.pop("id")

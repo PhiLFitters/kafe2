@@ -77,7 +77,7 @@ class ConstraintYamlReader(YamlReaderMixin, ConstraintDReprBase):
         return yaml_doc
 
     @classmethod
-    def _convert_yaml_doc_to_object(cls, yaml_doc):
+    def _convert_yaml_doc_to_object(cls, yaml_doc, **kwargs):
         # -- determine constraint class from type
         _constraint_type = yaml_doc.pop("type", "simple")
         _class = cls._OBJECT_TYPE_NAME_TO_CLASS.get(_constraint_type, None)
