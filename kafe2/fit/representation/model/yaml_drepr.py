@@ -1,4 +1,5 @@
 # flake8: noqa F401 (imported but unused)
+import ast
 import textwrap
 import tokenize
 
@@ -45,6 +46,33 @@ def _parse_function(input_string):
 
     if "__" in input_string:
         raise ValueError("Model function input must not contain '__'!")
+
+    # The textual checks above can be evaded by building a dunder name from
+    # string pieces at run time and passing it to getattr() (#265). Parse the
+    # code and refuse attribute walks: any attribute or name whose identifier
+    # starts with '_' is private and is never part of a model function.
+    try:
+        _tree = ast.parse(input_string)
+    except SyntaxError:
+        _tree = None
+    if _tree is not None:
+        for _node in ast.walk(_tree):
+            if isinstance(_node, ast.Attribute) and _node.attr.startswith("_"):
+                raise ValueError(
+                    "Encountered forbidden attribute '%s' in user-entered code." % _node.attr
+                )
+            if isinstance(_node, ast.Name) and _node.id.startswith("__"):
+                raise ValueError(
+                    "Encountered forbidden name '%s' in user-entered code." % _node.id
+                )
+            if (
+                isinstance(_node, ast.Call)
+                and isinstance(_node.func, ast.Name)
+                and _node.func.id in ModelFunctionYamlReader.FORBIDDEN_TOKENS
+            ):
+                raise ValueError(
+                    "Encountered forbidden token '%s' in user-entered code." % _node.func.id
+                )
 
     _imports = ""
     _imports += "import numpy as np\n"  # import numpy
@@ -118,21 +146,27 @@ class ModelFunctionYamlWriter(YamlWriterMixin, ModelFunctionDReprBase):
 class ModelFunctionYamlReader(YamlReaderMixin, ModelFunctionDReprBase):
     FORBIDDEN_TOKENS = [
         "compile",
+        "delattr",
         "eval",
         "exec",
         "execfile",
         "file",
+        "getattr",
         "global",
         "globals",
         "import",
         "__import__",
         "input",
-        " locals",
+        "locals",
         "nonlocal",
+        "object",
         "open",
         "reload",
         "self",
+        "setattr",
         "super",
+        "type",
+        "vars",
     ]
 
     def __init__(self, input_io_handle):
